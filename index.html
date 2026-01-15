@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Letter Assemble Image</title>
+
+<style>
+  body {
+        margin: 0;
+            background: #000;
+                display: flex;
+                    justify-content: center;
+                        align-items: center;
+                            height: 100vh;
+                                overflow: hidden;
+  }
+    canvas {
+            touch-action: manipulation;
+    }
+      .hint {
+            position: fixed;
+                bottom: 15px;
+                    color: #aaa;
+                        font-family: monospace;
+                            font-size: 14px;
+      }
+      </style>
+      </head>
+      <body>
+
+      <canvas id="canvas"></canvas>
+      <div class="hint">Tap / Click to assemble image</div>
+
+      <script>
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = 500;
+      canvas.height = 500;
+
+      const img = new Image();
+      img.src = "May.jpg"; // must be in same folder
+
+      const particles = [];
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      let assemble = false;
+
+      ctx.font = "12px monospace";
+
+      class Particle {
+          constructor(x, y, color) {
+                this.tx = x;
+                    this.ty = y;
+
+                        this.x = Math.random() * canvas.width;
+                            this.y = Math.random() * canvas.height;
+
+                                this.vx = (Math.random() - 0.5) * 6;
+                                    this.vy = (Math.random() - 0.5) * 6;
+
+                                        this.color = color;
+                                            this.char = letters[Math.floor(Math.random() * letters.length)];
+          }
+
+            update() {
+                    if (assemble) {
+                              this.x += (this.tx - this.x) * 0.15;
+                                    this.y += (this.ty - this.y) * 0.15;
+                    } else {
+                              this.x += this.vx * 0.2;
+                                    this.y += this.vy * 0.2;
+                    }
+            }
+
+              draw() {
+                    ctx.fillStyle = this.color;
+                        ctx.fillText(this.char, this.x, this.y);
+              }
+      }
+
+      img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let y = 0; y < canvas.height; y += 8) {
+                        for (let x = 0; x < canvas.width; x += 8) {
+                                  const i = (y * canvas.width + x) * 4;
+                                        const a = pixels[i + 3];
+                                              if (a > 150) {
+                                                        const r = pixels[i];
+                                                                const g = pixels[i + 1];
+                                                                        const b = pixels[i + 2];
+                                                                                particles.push(
+                                                                                              new Particle(x, y, `rgb(${r},${g},${b})`)
+                                                                                );
+                                              }
+                        }
+                }
+                  animate();
+      };
+
+      function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                    p.update();
+                        p.draw();
+            });
+              requestAnimationFrame(animate);
+      }
+
+      function assembleImage() {
+          assemble = true;
+      }
+
+      canvas.addEventListener("click", assembleImage);
+      canvas.addEventListener("touchstart", assembleImage);
+      </script>
+
+      </body>
+      </html>
